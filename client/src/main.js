@@ -9,7 +9,7 @@ import { Game } from './game/game.js';
 import { toast } from './ui/toast.js';
 import { openModal, confirmDialog } from './ui/modal.js';
 import { $, show } from './ui/dom.js';
-import { IS_NATIVE, serverLabel, setServerUrl, SERVER_URL } from './config.js';
+import { IS_NATIVE, SHOW_SERVER_EDITOR, serverLabel, setServerUrl, SERVER_URL } from './config.js';
 import { initAds, syncAdBanner } from './ads.js';
 
 const SCREENS = ['auth', 'gender', 'temples', 'game'];
@@ -138,12 +138,30 @@ async function boot() {
   const params = new URLSearchParams(window.location.search);
   const resetToken = params.get('reset');
 
-  // chip đổi máy chủ (chỉ trên app Android)
+  // Chip đổi máy chủ chỉ hiện khi build dev (VITE_SHOW_SERVER=1).
+  // Bản phát hành: ẩn hoàn toàn, người chơi không thấy địa chỉ server.
   const chip = $('#server-chip');
-  if (IS_NATIVE) {
+  if (IS_NATIVE && SHOW_SERVER_EDITOR) {
     show(chip);
     $('#server-chip-label').textContent = serverLabel();
     chip.onclick = () => editServer();
+  }
+
+  // Cử chỉ ẩn dành cho chủ game: bấm 5 lần vào logo ở màn hình đăng nhập
+  if (IS_NATIVE) {
+    const logo = $('.brand-top');
+    let taps = 0;
+    let tapTimer = null;
+    logo?.addEventListener('click', () => {
+      taps += 1;
+      clearTimeout(tapTimer);
+      tapTimer = setTimeout(() => (taps = 0), 1500);
+      if (taps >= 5) {
+        taps = 0;
+        clearTimeout(tapTimer);
+        editServer();
+      }
+    });
   }
 
   if (store.token) {

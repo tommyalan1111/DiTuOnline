@@ -98,6 +98,15 @@ Có thể build bản release (cần cấu hình khoá ký trong `android/app/bu
 npm run android:bundle
 ```
 
+### Địa chỉ máy chủ trên bản phát hành
+
+APK phát hành **nhúng sẵn** địa chỉ máy chủ trong `client/src/config.js` (`PROD_SERVER`),
+người chơi không thấy và không cần nhập gì.
+
+- Đổi máy chủ: sửa `PROD_SERVER` rồi build lại.
+- Dev/debug: build với `VITE_SHOW_SERVER=1` để hiện lại ô nhập máy chủ.
+- Cử chỉ ẩn cho chủ game: bấm **5 lần vào logo** ở màn hình đăng nhập để mở ô đổi máy chủ.
+
 ### Kết nối tới máy chủ
 
 App **không** chạy server bên trong — điện thoại cần trỏ tới máy tính/ máy chủ đang chạy `npm start`.
