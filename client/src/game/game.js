@@ -501,7 +501,11 @@ export class Game {
       setTimeout(() => this.audio.bell(6), 900);
     }
 
-    await net.action(type);
+    const res = await net.action(type);
+    if (res?.capped && !this._meritCapNotified) {
+      this._meritCapNotified = true;
+      toast('Hôm nay bạn đã đạt 50 công đức từ các hành động. Mai tiếp tục nhé!', '', 'toast-root-game');
+    }
   }
 
   syncMeditateButton() {

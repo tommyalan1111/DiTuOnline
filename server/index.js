@@ -142,7 +142,7 @@ app.get('/api/auth/me', auth, (req, res) => {
 });
 
 const MERIT_MINIGAME_CAP = 40;
-const MERIT_MINIGAME_UNIT = 10;
+const MERIT_MINIGAME_UNIT = 2;
 
 // Thưởng công đức từ mini game "Xếp tiền cho chùa".
 // Giới hạn 40 công đức/ngày để tránh farm; units = 1 (thường) hoặc 2 (x2).

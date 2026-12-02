@@ -16,6 +16,7 @@ const byUser = new Map(); // userId -> socketId
 for (const t of TEMPLES) byTemple.set(t.id, new Map());
 
 const MAX_CHAT = 220;
+const ACTION_DAILY_CAP = 50;
 
 export function templeCounts() {
   const out = {};
@@ -240,10 +241,20 @@ export function setupSocket(httpServer, { logger = console } = {}) {
       socket.data.meritTimes[type] = now;
 
       const gains = { bow: 1, incense: 3, bell: 2, meditate: 0, stand: 0 };
+      let gained = 0;
       if (gains[type]) {
-        player.merit += gains[type];
-        db.prepare('UPDATE users SET merit = merit + ? WHERE id = ?').run(gains[type], player.userId);
-        socket.emit('merit', { merit: player.merit });
+        const today = new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Ho_Chi_Minh' });
+        const row = db.prepare('SELECT action_day, action_earned FROM users WHERE id = ?').get(player.userId);
+        const earned = row?.action_day === today ? row.action_earned || 0 : 0;
+        gained = Math.max(0, Math.min(gains[type], ACTION_DAILY_CAP - earned));
+
+        if (gained > 0) {
+          player.merit += gained;
+          db.prepare(
+            'UPDATE users SET merit = merit + ?, action_day = ?, action_earned = ? WHERE id = ?',
+          ).run(gained, today, earned + gained, player.userId);
+          socket.emit('merit', { merit: player.merit });
+        }
       }
 
       if (type === 'meditate') player.action = 'meditate';
@@ -255,7 +266,7 @@ export function setupSocket(httpServer, { logger = console } = {}) {
         type,
       });
       socket.emit('player:action', { id: player.userId, action: player.action, type });
-      ack({ ok: true, merit: player.merit });
+      ack({ ok: true, merit: player.merit, gained, capped: gained < (gains[type] || 0) });
     });
 
     socket.on('chat', (payload = {}, ack = () => {}) => {

@@ -4,7 +4,7 @@ import { showInterstitial, showRewarded, syncAdBanner } from '../ads.js';
 import { COIN_TYPES, COINS_PER_COLOR, boardFromLevel, isLegal, isWin } from './coinSort.js';
 import { $ } from '../ui/dom.js';
 
-const BASE_REWARD = 10;
+const BASE_REWARD = 2;
 const LEVEL_KEY = 'ditu.mini.level';
 
 let opts = null;

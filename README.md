@@ -19,8 +19,8 @@ Có **10 ngôi chùa**, mỗi chùa tối đa **50 người** và có **kênh ch
 | Giới hạn | Mỗi chùa **50 chỗ**, server chặn người thứ 51, danh sách chùa cập nhật số người theo thời gian thực |
 | Chat | Kênh riêng từng chùa, lưu 40 tin gần nhất, chống spam (tối đa 6 tin/10 giây), hiển thị "đang nhập…" |
 | Sinh hoạt | 2 NPC (một tăng sĩ, một ni cô) cầm chổi đi qua lại quét sân; 2 con mèo đi dạo trong sân |
-| Mini game | **Xếp tiền cho chùa** (nút vàng cạnh Hương): xếp xu cùng mệnh giá vào một cột, thắng nhận công đức (tối đa 40/ngày) |
-| Tu tập | Lạy (+1 công đức), dâng hương (+3), thỉnh chuông (+2), thiền định có hào quang và đệm ngồi |
+| Mini game | **Xếp tiền cho chùa** (nút vàng cạnh Hương): xếp xu cùng mệnh giá vào một cột, thắng **+2 công đức** (xem QC x2 = +2 nữa), tối đa 40/ngày |
+| Tu tập | Hương/Chuông/Lạy cộng công đức, tối đa **50 công đức/ngày** cho các hành động |, dâng hương (+3), thỉnh chuông (+2), thiền định có hào quang và đệm ngồi |
 | Âm thanh | Gió, chim hót, chuông chùa, bước chân — tổng hợp bằng WebAudio, không cần file âm thanh |
 | Quảng cáo | Banner AdMob cố định ở mép dưới màn đăng nhập, đăng ký và chọn chùa (ẩn khi vào trong chùa) |
 | Android | Đóng gói bằng Capacitor, icon và splash riêng, hỗ trợ nhập địa chỉ máy chủ LAN |
