@@ -1017,7 +1017,7 @@ svg { display: block; }
   right: calc(16px + var(--safe-r));
   bottom: calc(22px + var(--safe-b));
   display: grid;
-  grid-template-columns: repeat(2, 62px);
+  grid-template-columns: repeat(3, 62px);
   grid-template-rows: repeat(2, 62px);
   gap: 10px;
   justify-items: center;
@@ -1199,7 +1199,7 @@ svg { display: block; }
     border-radius: 22px 22px 0 0;
     padding-bottom: var(--safe-b);
   }
-  .action-dock { grid-template-columns: repeat(2, 58px); grid-template-rows: repeat(2, 58px); }
+  .action-dock { grid-template-columns: repeat(3, 58px); grid-template-rows: repeat(2, 58px); }
   .act { width: 58px; height: 58px; }
 }
 
@@ -1729,18 +1729,6 @@ svg { display: block; }
   .mini-board { min-height: 160px; }
 }
 
-.mini-menu-btn {
-  width: 100%;
-  margin-top: 10px;
-  border: 1px solid #c69a44;
-  background: linear-gradient(#f7dda0, #e7bd63);
-  color: #4a3410;
-  font-weight: 700;
-}
-
-.mini-menu-btn:active {
-  transform: translateY(1px);
-}
 
 .mini-scrim[hidden] {
   display: none;
@@ -1748,4 +1736,45 @@ svg { display: block; }
 
 .mini-win[hidden] {
   display: none;
+}
+
+
+/* nút mini game nổi bật trong cụm hành động */
+.act-mini {
+  background: linear-gradient(180deg, #fbe6ae, #e3b65d);
+  border-color: #f7d98d;
+  color: #3f2a06;
+  box-shadow: 0 0 0 3px rgba(255, 209, 102, 0.22), 0 12px 26px -12px rgba(0, 0, 0, 0.85);
+  animation: act-mini-glow 2.6s ease-in-out infinite;
+}
+
+.act-mini .act-label {
+  color: #3f2a06;
+  font-weight: 700;
+}
+
+.act-mini svg {
+  width: 25px;
+  height: 25px;
+}
+
+.act-mini:active {
+  background: linear-gradient(180deg, #f2d693, #d8a944);
+}
+
+@keyframes act-mini-glow {
+  0%, 100% {
+    box-shadow: 0 0 0 2px rgba(255, 209, 102, 0.22), 0 10px 22px -12px rgba(0, 0, 0, 0.85);
+  }
+  50% {
+    box-shadow: 0 0 0 6px rgba(255, 209, 102, 0.4), 0 10px 22px -12px rgba(0, 0, 0, 0.85);
+  }
+}
+
+@media (max-width: 380px) {
+  .action-dock { grid-template-columns: repeat(3, 52px); gap: 7px; }
+  .act { width: 52px; height: 52px; }
+  .act svg { width: 20px; height: 20px; }
+  .act-mini svg { width: 22px; height: 22px; }
+  .act-label { font-size: 8.5px; }
 }

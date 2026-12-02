@@ -317,6 +317,7 @@ export class Game {
     };
 
     $('#btn-menu').onclick = () => this.openMenu();
+    $('#btn-mini')?.addEventListener('click', () => this.startMiniGame());
     $('#btn-temple-info').onclick = () => this.openTempleInfo();
     $('#btn-back-temples').onclick = () => this.leaveTemple();
 
@@ -589,16 +590,6 @@ export class Game {
         { label: 'Ở lại', variant: 'primary' },
       ],
     });
-
-    const mini = document.createElement('button');
-    mini.type = 'button';
-    mini.className = 'btn mini-menu-btn';
-    mini.textContent = 'Xếp tiền cho chùa';
-    mini.addEventListener('click', () => {
-      modal.close();
-      this.startMiniGame();
-    });
-    body.appendChild(mini);
 
     const donate = document.createElement('button');
     donate.type = 'button';
