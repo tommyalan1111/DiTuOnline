@@ -39,7 +39,17 @@ db.exec(`
     created_at INTEGER NOT NULL
   );
 
+  CREATE TABLE IF NOT EXISTS chat_violations (
+    id         INTEGER PRIMARY KEY AUTOINCREMENT,
+    user_id    INTEGER NOT NULL,
+    username   TEXT NOT NULL,
+    text       TEXT NOT NULL,
+    reason     TEXT NOT NULL,
+    created_at INTEGER NOT NULL
+  );
+
   CREATE INDEX IF NOT EXISTS idx_chat_temple ON chat_messages (temple_id, id DESC);
+  CREATE INDEX IF NOT EXISTS idx_violation_user ON chat_violations (user_id, id DESC);
   CREATE INDEX IF NOT EXISTS idx_reset_user ON reset_tokens (user_id);
 `);
 

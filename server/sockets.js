@@ -3,6 +3,7 @@ import db from './db.js';
 import { verifyToken } from './auth.js';
 import { TEMPLE_CAPACITY, IS_DEV } from './config.js';
 import { TEMPLES, templeById } from '../shared/temples.js';
+import { moderateChat, MODERATION_MESSAGES } from './moderation.js';
 
 /** Ranh giới thế giới — server kẹp vị trí để chống gian lận đơn giản. */
 export const WORLD = { minX: -30, maxX: 30, minZ: -28, maxZ: 28 };
@@ -17,6 +18,38 @@ for (const t of TEMPLES) byTemple.set(t.id, new Map());
 
 const MAX_CHAT = 220;
 const ACTION_DAILY_CAP = 50;
+const VIOLATION_WINDOW = 10 * 60 * 1000;
+const MUTE_TIME = 10 * 60 * 1000;
+const MAX_VIOLATIONS = 3;
+
+const chatViolations = new Map(); // userId -> { times: number[], mutedUntil: number }
+
+function muteRemaining(userId) {
+  const rec = chatViolations.get(userId);
+  return rec && rec.mutedUntil > Date.now() ? rec.mutedUntil : 0;
+}
+
+function registerViolation(player, text, reason) {
+  const now = Date.now();
+  const rec = chatViolations.get(player.userId) || { times: [], mutedUntil: 0 };
+  rec.times = rec.times.filter((t) => now - t < VIOLATION_WINDOW);
+  rec.times.push(now);
+  if (rec.times.length >= MAX_VIOLATIONS) {
+    rec.mutedUntil = now + MUTE_TIME;
+    rec.times = [];
+  }
+  chatViolations.set(player.userId, rec);
+
+  try {
+    db.prepare(
+      'INSERT INTO chat_violations (user_id, username, text, reason, created_at) VALUES (?, ?, ?, ?, ?)',
+    ).run(player.userId, player.username, String(text).slice(0, 500), reason, now);
+  } catch (err) {
+    console.error('[chat-violation]', err);
+  }
+
+  return rec.mutedUntil;
+}
 
 export function templeCounts() {
   const out = {};
@@ -279,6 +312,20 @@ export function setupSocket(httpServer, { logger = console } = {}) {
         .trim()
         .slice(0, MAX_CHAT);
       if (!text) return ack({ ok: false, code: 'EMPTY' });
+
+      if (muteRemaining(player.userId))
+        return ack({ ok: false, code: 'MUTED', message: MODERATION_MESSAGES.muted });
+
+      const check = moderateChat(text);
+      if (check.blocked) {
+        const until = registerViolation(player, text, check.reason);
+        return ack({
+          ok: false,
+          code: 'BLOCKED',
+          reason: check.reason,
+          message: until ? MODERATION_MESSAGES.muted : MODERATION_MESSAGES[check.reason],
+        });
+      }
 
       const now = Date.now();
       socket.data.chatTimes = socket.data.chatTimes.filter((t) => now - t < 10_000);

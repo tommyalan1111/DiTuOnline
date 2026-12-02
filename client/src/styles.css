@@ -1778,3 +1778,11 @@ svg { display: block; }
   .act-mini svg { width: 22px; height: 22px; }
   .act-label { font-size: 8.5px; }
 }
+
+.chat-rules {
+  padding: 6px 14px 2px;
+  font-size: 10.5px;
+  line-height: 1.35;
+  text-align: center;
+  color: rgba(235, 244, 233, 0.5);
+}
