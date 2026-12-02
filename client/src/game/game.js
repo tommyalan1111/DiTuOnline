@@ -8,6 +8,8 @@ import { store } from '../store.js';
 import { toast } from '../ui/toast.js';
 import { openModal, confirmDialog } from '../ui/modal.js';
 import { openDonationBox } from '../ui/donation.js';
+import { openMiniGame as openMiniGameOverlay } from '../minigame/ui.js';
+import { syncAdBanner } from '../ads.js';
 import { $, $$, formatTime } from '../ui/dom.js';
 
 const ACTION_COOLDOWNS = { bow: 1200, incense: 20000, bell: 15000, meditate: 0, stand: 0 };
@@ -523,6 +525,24 @@ export class Game {
     });
   }
 
+  setPaused(value) {
+    this.paused = Boolean(value);
+    if (!this.paused) this.clock.getDelta();
+  }
+
+  startMiniGame() {
+    this.setPaused(true);
+    syncAdBanner('minigame');
+    openMiniGameOverlay({
+      merit: this.self.merit,
+      onMerit: (merit) => this.setMerit(merit),
+      onClose: () => {
+        this.setPaused(false);
+        syncAdBanner('game');
+      },
+    });
+  }
+
   openMenu() {
     const rows = [
       ['Tu sĩ', this.user.username],
@@ -570,6 +590,16 @@ export class Game {
       ],
     });
 
+    const mini = document.createElement('button');
+    mini.type = 'button';
+    mini.className = 'btn mini-menu-btn';
+    mini.textContent = 'Xếp tiền cho chùa';
+    mini.addEventListener('click', () => {
+      modal.close();
+      this.startMiniGame();
+    });
+    body.appendChild(mini);
+
     const donate = document.createElement('button');
     donate.type = 'button';
     donate.className = 'btn donate-menu-btn';
@@ -616,6 +646,11 @@ export class Game {
 
     const dt = Math.min(0.05, this.clock.getDelta());
     const now = performance.now();
+
+    if (this.paused) {
+      // tạm dừng khi mở mini game: giữ RAF nhưng không cập nhật/render
+      return;
+    }
 
     this.updateSelf(dt, now);
     this.updateRemotes(dt, now);

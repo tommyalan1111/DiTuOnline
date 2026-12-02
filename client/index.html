@@ -345,6 +345,44 @@
             </form>
           </aside>
 
+          <div class="mini-scrim" id="mini-overlay" hidden>
+            <div class="mini-card" role="dialog" aria-modal="true" aria-label="Xếp tiền cho chùa">
+              <header class="mini-head">
+                <div class="mini-head-title">
+                  <span class="mini-emoji" aria-hidden="true">🪙</span>
+                  <div>
+                    <strong>Xếp tiền cho chùa</strong>
+                    <span id="mini-sub">Màn 1</span>
+                  </div>
+                </div>
+                <button type="button" class="mini-close" id="mini-close" aria-label="Đóng">✕</button>
+              </header>
+
+              <div class="mini-meta">
+                <span id="mini-moves">0 nước</span>
+                <span>Công đức: <b id="mini-merit">0</b></span>
+              </div>
+
+              <div class="mini-board" id="mini-board" aria-label="Bàn xếp tiền"></div>
+
+              <div class="mini-bar">
+                <button type="button" class="mini-btn" id="mini-undo">↶ Gỡ</button>
+                <button type="button" class="mini-btn" id="mini-restart">↻ Màn mới</button>
+              </div>
+
+              <div class="mini-win" id="mini-win" hidden>
+                <div class="mini-win-inner">
+                  <span class="mini-win-emoji" aria-hidden="true">🎉</span>
+                  <h3>Hoàn thành màn <b id="mini-win-level">1</b>!</h3>
+                  <p class="mini-win-reward">+<b id="mini-reward">0</b> công đức</p>
+                  <p class="mini-note" id="mini-note" hidden></p>
+                  <button type="button" class="mini-x2" id="mini-x2" hidden>Xem quảng cáo nhận x2</button>
+                  <button type="button" class="mini-next" id="mini-next">Màn tiếp →</button>
+                </div>
+              </div>
+            </div>
+          </div>
+
           <div class="toast-stack" id="toast-root-game"></div>
         </section>
       </main>

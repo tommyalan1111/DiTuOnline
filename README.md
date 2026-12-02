@@ -19,6 +19,7 @@ Có **10 ngôi chùa**, mỗi chùa tối đa **50 người** và có **kênh ch
 | Giới hạn | Mỗi chùa **50 chỗ**, server chặn người thứ 51, danh sách chùa cập nhật số người theo thời gian thực |
 | Chat | Kênh riêng từng chùa, lưu 40 tin gần nhất, chống spam (tối đa 6 tin/10 giây), hiển thị "đang nhập…" |
 | Sinh hoạt | 2 NPC (một tăng sĩ, một ni cô) cầm chổi đi qua lại quét sân; 2 con mèo đi dạo trong sân |
+| Mini game | **Xếp tiền cho chùa**: xếp xu cùng mệnh giá vào một cột, thắng nhận công đức (tối đa 40/ngày) |
 | Tu tập | Lạy (+1 công đức), dâng hương (+3), thỉnh chuông (+2), thiền định có hào quang và đệm ngồi |
 | Âm thanh | Gió, chim hót, chuông chùa, bước chân — tổng hợp bằng WebAudio, không cần file âm thanh |
 | Quảng cáo | Banner AdMob cố định ở mép dưới màn đăng nhập, đăng ký và chọn chùa (ẩn khi vào trong chùa) |
@@ -207,6 +208,7 @@ và liên kết cũng được in trong log máy chủ.
 | POST | `/api/auth/register` | Đăng ký |
 | POST | `/api/auth/login` | Đăng nhập (email hoặc tên) |
 | GET | `/api/auth/me` | Thông tin tài khoản |
+| POST | `/api/merit/minigame` | Thưởng công đức mini game (cap 40/ngày) |
 | POST | `/api/auth/gender` | Lưu giới tính (`male`/`female`) |
 | POST | `/api/auth/forgot` | Gửi liên kết đặt lại mật khẩu |
 | POST | `/api/auth/reset` | Đặt mật khẩu mới |

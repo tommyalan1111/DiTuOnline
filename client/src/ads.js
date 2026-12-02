@@ -3,6 +3,8 @@ import {
   BannerAdPosition,
   BannerAdSize,
   BannerAdPluginEvents,
+  InterstitialAdPluginEvents,
+  RewardAdPluginEvents,
 } from '@capacitor-community/admob';
 import { IS_NATIVE } from './config.js';
 
@@ -12,7 +14,7 @@ import { IS_NATIVE } from './config.js';
 
 // Ba màn hình có banner: đăng nhập, đăng ký (chung screen "auth") và chọn chùa.
 // Các màn hình còn lại (chọn giới tính, trong chùa) ẩn banner.
-const AD_SCREENS = new Set(['auth', 'temples']);
+const AD_SCREENS = new Set(['auth', 'temples', 'minigame']);
 
 // Đang dùng quảng cáo thử nghiệm của Google.
 // Khi phát hành thật:
@@ -20,6 +22,8 @@ const AD_SCREENS = new Set(['auth', 'temples']);
 //   2. Đặt BANNER_AD_ID thành ID banner thật và TESTING = false
 const TESTING = true;
 const BANNER_AD_ID = 'ca-app-pub-3940256099942544/6300978111';
+const REWARDED_AD_ID = 'ca-app-pub-3940256099942544/5224354917';
+const INTERSTITIAL_AD_ID = 'ca-app-pub-3940256099942544/1033173712';
 
 // Chiều cao dự phòng (CSS px) trước khi AdMob báo kích thước thật.
 // WebView Android: 1 CSS px ≈ 1 dp nên dùng trực tiếp được.
@@ -127,4 +131,97 @@ export function syncAdBanner(screen) {
 export function initAds() {
   if (!IS_NATIVE) return;
   init();
+}
+
+
+/* ------------------------------------------------------------------ */
+/* quảng cáo thưởng & chen giữa màn (AdMob)                            */
+/* ------------------------------------------------------------------ */
+
+/**
+ * Quảng cáo thưởng. Trả về true nếu người chơi đã xem xong.
+ * Trên web luôn trả về false (không có quảng cáo).
+ */
+export function showRewarded() {
+  if (!IS_NATIVE) return Promise.resolve(false);
+  return init().then(
+    () =>
+      new Promise((resolve) => {
+        let rewarded = false;
+        let done = false;
+        const subs = [];
+        const finish = (value) => {
+          if (done) return;
+          done = true;
+          for (const sub of subs) {
+            try {
+              sub.remove();
+            } catch {
+              /* ignore */
+            }
+          }
+          resolve(value);
+        };
+
+        (async () => {
+          try {
+            subs.push(
+              await AdMob.addListener(RewardAdPluginEvents.Rewarded, () => {
+                rewarded = true;
+              }),
+            );
+            subs.push(await AdMob.addListener(RewardAdPluginEvents.Dismissed, () => finish(rewarded)));
+            subs.push(
+              await AdMob.addListener(RewardAdPluginEvents.FailedToLoad, (err) => {
+                warn('không tải được quảng cáo thưởng', err?.message || err);
+                finish(false);
+              }),
+            );
+            await AdMob.prepareRewardVideoAd({ adId: REWARDED_AD_ID, isTesting: TESTING });
+            await AdMob.showRewardVideoAd();
+          } catch (err) {
+            warn('không hiện được quảng cáo thưởng', err);
+            finish(false);
+          }
+        })();
+      }),
+  );
+}
+
+/**
+ * Quảng cáo chen giữa màn. Không bao giờ ném lỗi; xong thì resolve.
+ */
+export function showInterstitial() {
+  if (!IS_NATIVE) return Promise.resolve();
+  return init().then(
+    () =>
+      new Promise((resolve) => {
+        let done = false;
+        const subs = [];
+        const finish = () => {
+          if (done) return;
+          done = true;
+          for (const sub of subs) {
+            try {
+              sub.remove();
+            } catch {
+              /* ignore */
+            }
+          }
+          resolve();
+        };
+
+        (async () => {
+          try {
+            subs.push(await AdMob.addListener(InterstitialAdPluginEvents.Dismissed, finish));
+            subs.push(await AdMob.addListener(InterstitialAdPluginEvents.FailedToShow, finish));
+            await AdMob.prepareInterstitial({ adId: INTERSTITIAL_AD_ID, isTesting: TESTING });
+            await AdMob.showInterstitial();
+          } catch (err) {
+            warn('không hiện được quảng cáo giữa màn', err);
+            finish();
+          }
+        })();
+      }),
+  );
 }

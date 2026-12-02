@@ -7,6 +7,8 @@ import { TEMPLES, templeById } from '../shared/temples.js';
 /** Ranh giới thế giới — server kẹp vị trí để chống gian lận đơn giản. */
 export const WORLD = { minX: -30, maxX: 30, minZ: -28, maxZ: 28 };
 
+let ioRef = null;
+
 const players = new Map(); // socketId -> player
 const byTemple = new Map(); // templeId -> Map<socketId, player>
 const byUser = new Map(); // userId -> socketId
@@ -98,6 +100,8 @@ export function setupSocket(httpServer, { logger = console } = {}) {
     socket.data.meritTimes = {};
     next();
   });
+
+  ioRef = io;
 
   io.on('connection', (socket) => {
     let user = socket.data.user;
@@ -306,4 +310,15 @@ export function setupSocket(httpServer, { logger = console } = {}) {
   });
 
   return io;
+}
+
+
+/** Đồng bộ công đức với phiên đang online (dùng cho phần thưởng ngoài socket). */
+export function setPlayerMerit(userId, merit) {
+  const socketId = byUser.get(userId);
+  if (!socketId) return;
+  const player = players.get(socketId);
+  if (!player) return;
+  player.merit = merit;
+  ioRef?.to(socketId).emit('merit', { merit });
 }

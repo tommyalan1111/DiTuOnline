@@ -3,7 +3,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import express from 'express';
 import db from './db.js';
-import { setupSocket, templeCounts, WORLD } from './sockets.js';
+import { setupSocket, templeCounts, WORLD, setPlayerMerit } from './sockets.js';
 import { sendResetEmail, mailEnabled } from './mailer.js';
 import { createLimiter } from './ratelimit.js';
 import {
@@ -139,6 +139,40 @@ app.post('/api/auth/login', loginLimiter, (req, res) => {
 
 app.get('/api/auth/me', auth, (req, res) => {
   res.json({ ok: true, user: publicUser(req.user) });
+});
+
+const MERIT_MINIGAME_CAP = 40;
+const MERIT_MINIGAME_UNIT = 10;
+
+// Thưởng công đức từ mini game "Xếp tiền cho chùa".
+// Giới hạn 40 công đức/ngày để tránh farm; units = 1 (thường) hoặc 2 (x2).
+app.post('/api/merit/minigame', auth, (req, res) => {
+  const units = Math.min(2, Math.max(1, Math.floor(Number(req.body?.units) || 1)));
+  const today = new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Ho_Chi_Minh' });
+
+  const row = db.prepare('SELECT merit, mini_day, mini_earned FROM users WHERE id = ?').get(req.user.id);
+  if (!row) return res.status(404).json({ ok: false, error: 'Không tìm thấy tài khoản.' });
+
+  const earned = row.mini_day === today ? row.mini_earned || 0 : 0;
+  const want = units * MERIT_MINIGAME_UNIT;
+  const gain = Math.max(0, Math.min(want, MERIT_MINIGAME_CAP - earned));
+
+  if (gain > 0) {
+    db.prepare(
+      'UPDATE users SET merit = merit + ?, mini_day = ?, mini_earned = ? WHERE id = ?',
+    ).run(gain, today, earned + gain, req.user.id);
+  }
+
+  const merit = db.prepare('SELECT merit FROM users WHERE id = ?').get(req.user.id).merit;
+  setPlayerMerit(req.user.id, merit);
+
+  res.json({
+    ok: true,
+    gained: gain,
+    merit,
+    capped: gain < want,
+    remaining: Math.max(0, MERIT_MINIGAME_CAP - earned - gain),
+  });
 });
 
 app.post('/api/auth/gender', auth, (req, res) => {

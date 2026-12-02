@@ -43,4 +43,8 @@ db.exec(`
   CREATE INDEX IF NOT EXISTS idx_reset_user ON reset_tokens (user_id);
 `);
 
+const userCols = db.prepare('PRAGMA table_info(users)').all().map((c) => c.name);
+if (!userCols.includes('mini_day')) db.exec('ALTER TABLE users ADD COLUMN mini_day TEXT');
+if (!userCols.includes('mini_earned')) db.exec('ALTER TABLE users ADD COLUMN mini_earned INTEGER NOT NULL DEFAULT 0');
+
 export default db;
