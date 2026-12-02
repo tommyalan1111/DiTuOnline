@@ -1,4 +1,6 @@
 import * as THREE from 'three';
+import { App } from '@capacitor/app';
+import { Capacitor } from '@capacitor/core';
 import { World } from './world.js';
 import { Avatar } from './avatar.js';
 import { Controls } from './controls.js';
@@ -94,6 +96,9 @@ export class Game {
 
     this.audio = new AudioEngine();
     if (store.soundEnabled) this.audio.start();
+
+    this.backgrounded = false;
+    this.bindLifecycle();
 
     this.clock = new THREE.Clock();
     this.resize();
@@ -530,6 +535,33 @@ export class Game {
     });
   }
 
+  bindLifecycle() {
+    this.onVisibility = () => this.setBackgrounded(document.hidden);
+    document.addEventListener('visibilitychange', this.onVisibility);
+    window.addEventListener('pagehide', this.onPageHide);
+
+    if (Capacitor.isNativePlatform()) {
+      this.appStateListener = App.addListener('appStateChange', ({ isActive }) => {
+        this.setBackgrounded(!isActive);
+      });
+    }
+  }
+
+  onPageHide = () => this.setBackgrounded(true);
+
+  setBackgrounded(hidden) {
+    const next = Boolean(hidden);
+    if (this.backgrounded === next) return;
+    this.backgrounded = next;
+    if (next) {
+      this.audio?.suspend();
+      this.controls?.release?.();
+    } else {
+      this.audio?.resume();
+      this.clock?.getDelta();
+    }
+  }
+
   setPaused(value) {
     this.paused = Boolean(value);
     if (!this.paused) this.clock.getDelta();
@@ -642,8 +674,8 @@ export class Game {
     const dt = Math.min(0.05, this.clock.getDelta());
     const now = performance.now();
 
-    if (this.paused) {
-      // tạm dừng khi mở mini game: giữ RAF nhưng không cập nhật/render
+    if (this.paused || this.backgrounded) {
+      // tạm dừng khi mở mini game hoặc app xuống nền
       return;
     }
 
@@ -764,6 +796,9 @@ export class Game {
     this.subs.forEach((off) => off());
     this.subs = [];
     window.removeEventListener('resize', this.onResize);
+    document.removeEventListener('visibilitychange', this.onVisibility);
+    window.removeEventListener('pagehide', this.onPageHide);
+    this.appStateListener?.then?.((l) => l?.remove?.()).catch?.(() => {});
     window.visualViewport?.removeEventListener('resize', this.onResize);
     if (this.onKey) window.removeEventListener('keydown', this.onKey);
     this.controls.dispose?.();

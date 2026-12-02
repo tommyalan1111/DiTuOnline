@@ -34,6 +34,14 @@ export class Controls {
     this.bind();
   }
 
+  release() {
+    this.keys.clear();
+    this.joy.set(0, 0);
+    this.joyActive = false;
+    this.joystick?.classList.remove('is-active');
+    this.pointers.clear();
+  }
+
   bind() {
     const c = this.canvas;
     const signal = this.ac.signal;

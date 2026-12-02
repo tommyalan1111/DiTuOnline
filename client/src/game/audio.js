@@ -11,6 +11,18 @@ export class AudioEngine {
     this.birdTimer = null;
     this.stepTimer = 0;
     this.ambienceGain = null;
+    this.hidden = false;
+  }
+
+  suspend() {
+    this.hidden = true;
+    if (this.ctx && this.ctx.state === 'running') this.ctx.suspend().catch(() => {});
+  }
+
+  resume() {
+    this.hidden = false;
+    if (!this.ctx || !this.enabled) return;
+    if (this.ctx.state === 'suspended') this.ctx.resume().catch(() => {});
   }
 
   ensure() {
@@ -22,7 +34,7 @@ export class AudioEngine {
       this.master.gain.value = this.enabled ? 0.75 : 0;
       this.master.connect(this.ctx.destination);
     }
-    if (this.ctx.state === 'suspended') this.ctx.resume();
+    if (this.ctx.state === 'suspended' && !this.hidden) this.ctx.resume();
     return this.ctx;
   }
 
