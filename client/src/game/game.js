@@ -9,7 +9,6 @@ import { net } from '../net.js';
 import { store } from '../store.js';
 import { toast } from '../ui/toast.js';
 import { openModal, confirmDialog } from '../ui/modal.js';
-import { openDonationBox } from '../ui/donation.js';
 import { openMiniGame as openMiniGameOverlay } from '../minigame/ui.js';
 import { syncAdBanner } from '../ads.js';
 import { api } from '../api.js';
@@ -721,15 +720,6 @@ export class Game {
       ],
     });
 
-    const donate = document.createElement('button');
-    donate.type = 'button';
-    donate.className = 'btn donate-menu-btn';
-    donate.textContent = 'Hòm công đức';
-    donate.addEventListener('click', () => {
-      modal.close();
-      openDonationBox({ username: this.user.username });
-    });
-    body.appendChild(donate);
   }
 
   async leaveTemple() {

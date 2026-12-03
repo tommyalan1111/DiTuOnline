@@ -145,9 +145,12 @@ Với địa chỉ cố định, dùng Render hoặc VPS (xem [docs/DEPLOY.md](d
 
 ---
 
-## Hòm công đức
+## Hòm công đức (tạm ẩn)
 
-- Nút **hòm công đức** ở màn chọn chùa (biểu tượng hộp quà vàng) và trong menu **Tĩnh tâm** khi đang chơi.
+> Đã **tạm ẩn toàn bộ nút hòm công đức** khi bật quảng cáo. Code vẫn còn trong
+> `client/src/ui/donation.js` và ảnh `client/public/momo-qr.png` để bật lại sau này.
+
+- Trước đây: nút **hòm công đức** ở màn chọn chùa và trong menu **Tĩnh tâm**.
 - Số Momo cấu hình tại `client/src/config.js` (`MOMO_NUMBER`).
 - Muốn hiện **mã QR Momo** trong popup: mở app Momo → *Nhận tiền* → lưu mã QR của bạn,
   đặt tên `momo-qr.png` và để vào `client/public/momo-qr.png`, rồi build lại.
