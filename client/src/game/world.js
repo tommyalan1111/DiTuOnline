@@ -376,9 +376,42 @@ function createWeather(theme, rng) {
 /* Thế giới                                                            */
 /* ------------------------------------------------------------------ */
 
+/** Giờ thực: 18h–7h là ban đêm. */
+export function isNightNow(date = new Date()) {
+  const h = date.getHours();
+  return h >= 18 || h < 7;
+}
+
+/** Bảng màu ban đêm phủ lên bất kỳ theme nào. */
+function nightPalette(t) {
+  const mix = (hex, target, k) => new THREE.Color(hex).lerp(new THREE.Color(target), k).getStyle();
+  return {
+    ...t,
+    night: true,
+    skyTop: '#0c1828',
+    skyBottom: '#26384e',
+    sun: '#cfe0ff',
+    fog: '#12202b',
+    fogNear: 22,
+    fogFar: 110,
+    hemiSky: '#2f445f',
+    hemiGround: '#101a13',
+    hemiIntensity: 0.72,
+    dirColor: '#a9c1ea',
+    dirIntensity: 0.38,
+    exposure: 1.0,
+    ground: mix(t.ground, '#0b1611', 0.45),
+    stone: mix(t.stone, '#2b353f', 0.4),
+    wood: mix(t.wood, '#120d0a', 0.4),
+    roof: mix(t.roof, '#0d1519', 0.45),
+  };
+}
+
 export class World {
   constructor(themeKey = 'mist', { anisotropy = 4, mobile = false } = {}) {
-    this.theme = themeOf(themeKey);
+    this.baseTheme = themeOf(themeKey);
+    this.isNight = isNightNow();
+    this.theme = this.isNight ? nightPalette(this.baseTheme) : this.baseTheme;
     this.themeKey = themeKey;
     this.scene = new THREE.Scene();
     this.scene.fog = new THREE.Fog(new THREE.Color(this.theme.fog), this.theme.fogNear + 6, this.theme.fogFar + 25);
@@ -400,6 +433,7 @@ export class World {
 
     this.buildSmoke();
     this.buildDust();
+    if (this.isNight) this.buildFireflies();
 
     this.scene.updateMatrixWorld(true);
   }
@@ -450,7 +484,12 @@ export class World {
     this.scene.add(sky);
     this.sky = sky;
 
-    if (t.night) {
+    if (t.night) this.buildStars();
+  }
+
+  buildStars() {
+    if (this.stars) return;
+    {
       const count = 420;
       const pos = new Float32Array(count * 3);
       for (let i = 0; i < count; i++) {
@@ -477,6 +516,7 @@ export class World {
         }),
       );
       stars.frustumCulled = false;
+      stars.visible = this.isNight;
       this.scene.add(stars);
       this.stars = stars;
     }
@@ -485,8 +525,9 @@ export class World {
   /* ── ánh sáng ── */
   buildLights() {
     const t = this.theme;
-    const ambient = new THREE.AmbientLight(new THREE.Color(t.hemiSky), 0.3);
+    const ambient = new THREE.AmbientLight(new THREE.Color(t.hemiSky), t.night ? 0.5 : 0.3);
     this.scene.add(ambient);
+    this.ambient = ambient;
 
     const hemi = new THREE.HemisphereLight(new THREE.Color(t.hemiSky), new THREE.Color(t.hemiGround), t.hemiIntensity);
     this.scene.add(hemi);
@@ -509,9 +550,9 @@ export class World {
     this.sun = dir;
 
     if (t.night) {
-      const moonFill = new THREE.PointLight('#9db9e8', 8, 60, 2);
-      moonFill.position.set(-18, 24, -10);
-      this.scene.add(moonFill);
+      this.moonFill = new THREE.PointLight('#9db9e8', 8, 60, 2);
+      this.moonFill.position.set(-18, 24, -10);
+      this.scene.add(this.moonFill);
     }
   }
 
@@ -816,9 +857,100 @@ export class World {
     return 0.9 * Math.min(1, Math.max(0, t));
   }
 
+  buildFireflies() {
+    if (this.fireflies) return;
+    const count = 46;
+    const pos = new Float32Array(count * 3);
+    this.fireflySeeds = [];
+    for (let i = 0; i < count; i++) {
+      const x = (Math.random() - 0.5) * 34;
+      const z = -6 + Math.random() * 34;
+      const y = 0.6 + Math.random() * 2.4;
+      pos[i * 3] = x;
+      pos[i * 3 + 1] = y;
+      pos[i * 3 + 2] = z;
+      this.fireflySeeds.push({ x, y, z, p: Math.random() * Math.PI * 2 });
+    }
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+    const mat = new THREE.PointsMaterial({
+      size: 0.34,
+      map: dotTexture(),
+      color: 0xffd884,
+      transparent: true,
+      opacity: 0.8,
+      depthWrite: false,
+      blending: THREE.AdditiveBlending,
+      fog: false,
+    });
+    this.fireflies = new THREE.Points(geo, mat);
+    this.fireflies.frustumCulled = false;
+    this.fireflies.visible = this.isNight;
+    this.scene.add(this.fireflies);
+  }
+
+  /** Đổi ngày/đêm ngay trong lúc chơi (cập nhật đèn, trời, sương). */
+  setNight(night) {
+    if (this.theme.night === night) return;
+    const p = night ? nightPalette(this.baseTheme) : this.baseTheme;
+    Object.assign(this.theme, p);
+    this.isNight = night;
+
+    const u = this.sky.material.uniforms;
+    u.topColor.value.set(p.skyTop);
+    u.bottomColor.value.set(p.skyBottom);
+    u.sunColor.value.set(p.sun);
+
+    this.scene.fog.color.set(p.fog);
+    this.scene.fog.near = p.fogNear + 6;
+    this.scene.fog.far = p.fogFar + 25;
+
+    this.hemi.color.set(p.hemiSky);
+    this.hemi.groundColor.set(p.hemiGround);
+    this.hemi.intensity = p.hemiIntensity;
+    if (this.ambient) this.ambient.intensity = night ? 0.5 : 0.3;
+    this.sun.color.set(p.dirColor);
+    this.sun.intensity = p.dirIntensity;
+
+    if (night) {
+      this.buildStars();
+      this.buildFireflies();
+      if (!this.moonFill) {
+        this.moonFill = new THREE.PointLight('#9db9e8', 8, 60, 2);
+        this.moonFill.position.set(-18, 24, -10);
+        this.scene.add(this.moonFill);
+      }
+    }
+    if (this.stars) this.stars.visible = night;
+    if (this.fireflies) this.fireflies.visible = night;
+    if (this.moonFill) this.moonFill.visible = night;
+
+    for (const light of this.lanternLights || []) light.intensity = night ? 9 : 4;
+
+    this.onTimeChange?.(night);
+  }
+
   update(dt) {
     this.time += dt;
     const t = this.time;
+
+    this.timeCheck = (this.timeCheck || 0) + dt;
+    if (this.timeCheck > 20) {
+      this.timeCheck = 0;
+      this.setNight(isNightNow());
+    }
+
+    if (this.fireflies && this.theme.night) {
+      const arr = this.fireflies.geometry.attributes.position.array;
+      for (let i = 0; i < this.fireflySeeds.length; i++) {
+        const f = this.fireflySeeds[i];
+        arr[i * 3] = f.x + Math.sin(t * 0.5 + f.p) * 0.9;
+        arr[i * 3 + 1] = f.y + Math.sin(t * 0.8 + f.p * 1.7) * 0.28;
+        arr[i * 3 + 2] = f.z + Math.cos(t * 0.42 + f.p) * 0.9;
+      }
+      this.fireflies.geometry.attributes.position.needsUpdate = true;
+      this.fireflies.material.opacity = 0.55 + Math.sin(t * 2.1) * 0.25;
+    }
 
     this.weather.userData.update?.(dt, t);
 

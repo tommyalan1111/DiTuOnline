@@ -14,6 +14,7 @@ Có **10 ngôi chùa**, mỗi chùa tối đa **50 người** và có **kênh ch
 | --- | --- |
 | Tài khoản | Đăng ký (tên hiển thị, email, mật khẩu, nhập lại mật khẩu), đăng nhập, quên/đặt lại mật khẩu, ghi nhớ phiên |
 | Giới tính | Màn hình chọn **Nam (đầu trọc)** hoặc **Nữ (nón ni cô)**, xem trước 3D, popup xác nhận trước khi vào chùa |
+| Ngày/đêm | Theo giờ thực: **18h–7h trời tối**, sao, đèn lồng tỏa sáng, đom đóm bay, đèn nhỏ theo chân người chơi |
 | Thế giới | 10 chùa với 10 bảng màu/thời tiết khác nhau (sương sớm, lá thu, hoa sen, tuyết, đêm trăng, mưa xuân…) |
 | Nhiều người | Đồng bộ vị trí, hướng đi, tư thế ngồi thiền, lạy, dâng hương; hiển thị tên và bong bóng chat trên đầu nhân vật |
 | Giới hạn | Mỗi chùa **50 chỗ**, server chặn người thứ 51, danh sách chùa cập nhật số người theo thời gian thực |

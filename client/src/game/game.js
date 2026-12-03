@@ -75,6 +75,15 @@ export class Game {
       mobile: this.mobile,
     });
     this.renderer.toneMappingExposure = this.world.theme.exposure * 0.94;
+    this.world.onTimeChange = (night) => {
+      this.renderer.toneMappingExposure = this.world.theme.exposure * 0.94;
+      this.setPlayerLight?.(night);
+      toast(
+        night ? 'Trời đã tối, chùa lên đèn…' : 'Trời đã sáng, nắng lên rồi…',
+        '',
+        'toast-root-game',
+      );
+    };
     this.scene = this.world.scene;
 
     /* ── nhân vật của mình ── */
@@ -82,6 +91,15 @@ export class Game {
     this.avatar.root.position.set(this.self.x, 0, this.self.z);
     this.avatar.root.rotation.y = this.self.rot;
     this.scene.add(this.avatar.root);
+
+    // đèn lồng nhỏ theo chân người chơi khi trời tối
+    this.playerLight = new THREE.PointLight('#ffcf9a', 0, 7, 2);
+    this.playerLight.position.set(0, 1.1, 0.35);
+    this.avatar.root.add(this.playerLight);
+    this.setPlayerLight = (night) => {
+      this.playerLight.intensity = night ? 2.4 : 0;
+    };
+    this.setPlayerLight(this.world.isNight);
 
     /* ── điều khiển & âm thanh ── */
     this.controls = new Controls({
