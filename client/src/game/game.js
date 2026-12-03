@@ -12,6 +12,7 @@ import { openModal, confirmDialog } from '../ui/modal.js';
 import { openDonationBox } from '../ui/donation.js';
 import { openMiniGame as openMiniGameOverlay } from '../minigame/ui.js';
 import { syncAdBanner } from '../ads.js';
+import { api } from '../api.js';
 import { $, $$, formatTime } from '../ui/dom.js';
 
 const ACTION_COOLDOWNS = { bow: 1200, incense: 20000, bell: 15000, meditate: 0, stand: 0 };
@@ -323,6 +324,7 @@ export class Game {
 
     $('#btn-menu').onclick = () => this.openMenu();
     $('#btn-mini')?.addEventListener('click', () => this.startMiniGame());
+    $('#btn-rank')?.addEventListener('click', () => this.openLeaderboard());
     $('#btn-temple-info').onclick = () => this.openTempleInfo();
     $('#btn-back-temples').onclick = () => this.leaveTemple();
 
@@ -565,6 +567,98 @@ export class Game {
   setPaused(value) {
     this.paused = Boolean(value);
     if (!this.paused) this.clock.getDelta();
+  }
+
+  async openLeaderboard() {
+    const body = document.createElement('div');
+    body.className = 'rank-body';
+    const sub = document.createElement('p');
+    sub.className = 'rank-sub';
+    sub.textContent = 'Top 50 người có nhiều công đức nhất';
+    body.appendChild(sub);
+
+    const loading = document.createElement('p');
+    loading.className = 'rank-loading';
+    loading.textContent = 'Đang tải bảng công đức…';
+    body.appendChild(loading);
+
+    openModal({
+      title: 'Bảng công đức',
+      body,
+      actions: [{ label: 'Đóng', variant: 'primary' }],
+    });
+
+    try {
+      const res = await api('/api/leaderboard', { auth: true });
+      this.renderLeaderboard(body, res);
+    } catch (err) {
+      body.innerHTML = '';
+      const p = document.createElement('p');
+      p.className = 'rank-loading';
+      p.textContent = err?.message || 'Không tải được bảng công đức.';
+      body.appendChild(p);
+    }
+  }
+
+  renderLeaderboard(container, data) {
+    container.innerHTML = '';
+
+    const list = document.createElement('div');
+    list.className = 'rank-list';
+
+    const me = data.me?.username;
+    const medals = ['🥇', '🥈', '🥉'];
+
+    for (const row of data.top || []) {
+      const el = document.createElement('div');
+      el.className = [
+        'rank-row',
+        row.rank <= 3 ? `rank-${row.rank}` : '',
+        row.username === me ? 'is-me' : '',
+      ]
+        .filter(Boolean)
+        .join(' ');
+
+      const no = document.createElement('span');
+      no.className = 'rank-no';
+      no.textContent = row.rank <= 3 ? medals[row.rank - 1] : String(row.rank);
+
+      const name = document.createElement('span');
+      name.className = 'rank-name';
+      name.textContent = row.username;
+
+      el.append(no, name);
+
+      if (row.username === me) {
+        const badge = document.createElement('span');
+        badge.className = 'rank-badge';
+        badge.textContent = 'Bạn';
+        el.appendChild(badge);
+      }
+
+      const merit = document.createElement('span');
+      merit.className = 'rank-merit';
+      merit.textContent = String(row.merit);
+      el.appendChild(merit);
+
+      list.appendChild(el);
+    }
+
+    if (!data.top?.length) {
+      const empty = document.createElement('p');
+      empty.className = 'rank-loading';
+      empty.textContent = 'Chưa có ai trong bảng công đức.';
+      list.appendChild(empty);
+    }
+
+    container.appendChild(list);
+
+    if (data.me && data.me.rank > 50) {
+      const mine = document.createElement('div');
+      mine.className = 'rank-mine';
+      mine.textContent = `Hạng của bạn: #${data.me.rank} · ${data.me.merit} công đức`;
+      container.appendChild(mine);
+    }
   }
 
   startMiniGame() {

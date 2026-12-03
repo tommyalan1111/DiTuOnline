@@ -77,6 +77,34 @@ const forgotLimiter = createLimiter({ windowMs: 15 * 60_000, max: 6 });
 
 /* ------------------------------ auth ------------------------------- */
 
+// Bảng công đức: top 50 + hạng của người đang đăng nhập (nếu có token).
+app.get('/api/leaderboard', (req, res) => {
+  const rows = db
+    .prepare('SELECT username, gender, merit FROM users ORDER BY merit DESC, id ASC LIMIT 50')
+    .all();
+
+  const top = rows.map((r, i) => ({
+    rank: i + 1,
+    username: r.username,
+    gender: r.gender,
+    merit: r.merit,
+  }));
+
+  let me = null;
+  const header = req.get('authorization') || '';
+  const token = header.startsWith('Bearer ') ? header.slice(7) : req.query.token;
+  const payload = token ? verifyToken(token) : null;
+  if (payload) {
+    const user = db.prepare('SELECT id, username, merit FROM users WHERE id = ?').get(payload.uid);
+    if (user) {
+      const higher = db.prepare('SELECT COUNT(*) AS n FROM users WHERE merit > ?').get(user.merit).n;
+      me = { username: user.username, merit: user.merit, rank: higher + 1 };
+    }
+  }
+
+  res.json({ ok: true, top, me });
+});
+
 app.post('/api/auth/register', registerLimiter, (req, res) => {
   const { username, email, password, confirmPassword } = req.body || {};
 
