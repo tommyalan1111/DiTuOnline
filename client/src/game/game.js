@@ -42,6 +42,13 @@ export class Game {
 
     this.spawn = spawn || { x: 0, z: 13.5, rot: Math.PI };
     this.self = { x: this.spawn.x, z: this.spawn.z, y: 0, rot: this.spawn.rot, moving: false, merit: 0 };
+    this.blocked = new Set();
+    api('/api/mod/blocks', { auth: true })
+      .then((r) => {
+        this.blocked = new Set(r.blocks || []);
+        this.purgeBlocked();
+      })
+      .catch(() => {});
 
     // Mỗi lần vào chùa dùng một canvas WebGL mới — tránh tái sử dụng context đã bị
     // giải phóng khi đổi chùa (nguyên nhân màn hình đen / kẹt ở màn hình chờ).
@@ -431,19 +438,36 @@ export class Game {
 
   appendMessage(m, { animate = true } = {}) {
     const body = $('#chat-body');
+    if (m.userId !== this.user.id && this.blocked.has(m.username)) return;
+
     const line = document.createElement('div');
     line.className = 'chat-line';
+    line.dataset.username = m.username || '';
     if (m.userId === this.user.id) line.classList.add('is-self');
 
     const who = document.createElement('span');
     who.className = 'who';
     who.textContent = (m.username || 'Tu sĩ') + (m.userId === this.user.id ? ' · bạn' : '');
+    if (m.userId !== this.user.id) {
+      who.classList.add('is-link');
+      who.addEventListener('click', () => this.openChatUser(m));
+    }
 
     const msg = document.createElement('span');
     msg.className = 'msg';
     msg.textContent = m.text;
 
     line.append(who, msg);
+
+    if (m.userId !== this.user.id) {
+      const more = document.createElement('button');
+      more.type = 'button';
+      more.className = 'chat-more';
+      more.textContent = '⋯';
+      more.setAttribute('aria-label', 'Tuỳ chọn');
+      more.addEventListener('click', () => this.openChatUser(m));
+      line.appendChild(more);
+    }
     if (!animate) line.style.animation = 'none';
     body.appendChild(line);
 
@@ -466,6 +490,134 @@ export class Game {
     const body = $('#chat-body');
     requestAnimationFrame(() => {
       body.scrollTop = body.scrollHeight;
+    });
+  }
+
+  purgeBlocked() {
+    for (const el of $$('#chat-body .chat-line')) {
+      if (el.dataset.username && this.blocked.has(el.dataset.username)) el.remove();
+    }
+  }
+
+  async openChatUser(m) {
+    if (m.userId === this.user.id) return;
+    const blocked = this.blocked.has(m.username);
+
+    openModal({
+      title: m.username,
+      message: m.text.length > 140 ? `${m.text.slice(0, 140)}…` : m.text,
+      actions: [
+        {
+          label: 'Báo cáo',
+          variant: 'ghost',
+          onClick: (close) => {
+            close();
+            this.openReport(m);
+          },
+        },
+        {
+          label: blocked ? 'Bỏ chặn' : 'Chặn người này',
+          variant: 'ghost',
+          onClick: async (close) => {
+            close();
+            await this.toggleBlock(m.username, blocked);
+          },
+        },
+        { label: 'Đóng', variant: 'primary' },
+      ],
+    });
+  }
+
+  async toggleBlock(username, blocked) {
+    try {
+      await api(blocked ? '/api/mod/unblock' : '/api/mod/block', {
+        method: 'POST',
+        body: { username },
+        auth: true,
+      });
+      if (blocked) {
+        this.blocked.delete(username);
+        toast(`Đã bỏ chặn ${username}.`, '', 'toast-root-game');
+      } else {
+        this.blocked.add(username);
+        this.purgeBlocked();
+        toast(`Đã chặn ${username}. Tin nhắn của họ sẽ bị ẩn.`, '', 'toast-root-game');
+      }
+    } catch (err) {
+      toast(err?.message || 'Không thực hiện được.', 'err', 'toast-root-game');
+    }
+  }
+
+  openReport(m) {
+    const body = document.createElement('div');
+    body.className = 'report-form';
+
+    const intro = document.createElement('p');
+    intro.className = 'report-intro';
+    const target = document.createElement('b');
+    target.textContent = ` ${m.username}`;
+    intro.append('Báo cáo tin nhắn của', target, ':');
+
+    const quote = document.createElement('blockquote');
+    quote.className = 'report-quote';
+    quote.textContent = m.text.slice(0, 200);
+
+    const reasonLabel = document.createElement('label');
+    reasonLabel.className = 'report-label';
+    reasonLabel.textContent = 'Lý do';
+    const select = document.createElement('select');
+    select.id = 'report-reason';
+    for (const [value, label] of [
+      ['profanity', 'Chửi tục / xúc phạm'],
+      ['harassment', 'Quấy rối'],
+      ['spam', 'Spam / quảng cáo'],
+      ['illegal', 'Nội dung phạm pháp'],
+      ['other', 'Khác'],
+    ]) {
+      const opt = document.createElement('option');
+      opt.value = value;
+      opt.textContent = label;
+      select.appendChild(opt);
+    }
+    reasonLabel.appendChild(select);
+
+    const noteLabel = document.createElement('label');
+    noteLabel.className = 'report-label';
+    noteLabel.textContent = 'Ghi chú (không bắt buộc)';
+    const note = document.createElement('textarea');
+    note.id = 'report-note';
+    note.maxLength = 300;
+    note.rows = 2;
+    noteLabel.appendChild(note);
+
+    const send = document.createElement('button');
+    send.type = 'button';
+    send.className = 'btn report-send';
+    send.id = 'report-send';
+    send.textContent = 'Gửi báo cáo';
+
+    body.append(intro, quote, reasonLabel, noteLabel, send);
+
+    const modal = openModal({
+      title: 'Báo cáo tin nhắn',
+      body,
+      actions: [{ label: 'Đóng', variant: 'primary' }],
+    });
+
+    send.addEventListener('click', async () => {
+      send.disabled = true;
+      try {
+        await api('/api/mod/report', {
+          method: 'POST',
+          auth: true,
+          body: { messageId: m.id, reason: select.value, note: note.value },
+        });
+        modal.close();
+        toast('Đã gửi báo cáo. Cảm ơn bạn đã giữ chùa trong sạch.', '', 'toast-root-game');
+      } catch (err) {
+        send.disabled = false;
+        toast(err?.message || 'Không gửi được báo cáo.', 'err', 'toast-root-game');
+      }
     });
   }
 
@@ -738,6 +890,32 @@ export class Game {
       ],
     });
 
+  }
+
+  async requestAccountDeletion() {
+    const ok = await confirmDialog({
+      title: 'Xoá tài khoản?',
+      message:
+        'Tài khoản và dữ liệu cá nhân sẽ được xoá trong tối đa 30 ngày. Bạn sẽ đăng xuất ngay bây giờ.',
+      confirmText: 'Gửi yêu cầu',
+      cancelText: 'Huỷ',
+    });
+    if (!ok) return;
+
+    try {
+      await api('/api/account/delete-request', {
+        method: 'POST',
+        auth: true,
+        body: { identifier: this.user.username, reason: 'Yêu cầu từ trong app' },
+      });
+      toast('Đã ghi nhận yêu cầu xoá tài khoản.', '', 'toast-root-game');
+      setTimeout(() => {
+        store.clear();
+        window.location.reload();
+      }, 1200);
+    } catch (err) {
+      toast(err?.message || 'Không gửi được yêu cầu.', 'err', 'toast-root-game');
+    }
   }
 
   async leaveTemple() {

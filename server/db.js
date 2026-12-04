@@ -48,7 +48,35 @@ db.exec(`
     created_at INTEGER NOT NULL
   );
 
+  CREATE TABLE IF NOT EXISTS user_blocks (
+    user_id    INTEGER NOT NULL,
+    blocked_id INTEGER NOT NULL,
+    created_at INTEGER NOT NULL,
+    PRIMARY KEY (user_id, blocked_id)
+  );
+
+  CREATE TABLE IF NOT EXISTS reports (
+    id          INTEGER PRIMARY KEY AUTOINCREMENT,
+    reporter_id INTEGER NOT NULL,
+    target_id   INTEGER,
+    message_id  INTEGER,
+    reason      TEXT NOT NULL,
+    note        TEXT,
+    created_at  INTEGER NOT NULL,
+    status      TEXT NOT NULL DEFAULT 'open'
+  );
+
+  CREATE TABLE IF NOT EXISTS deletion_requests (
+    id         INTEGER PRIMARY KEY AUTOINCREMENT,
+    user_id    INTEGER,
+    identifier TEXT NOT NULL,
+    reason     TEXT,
+    created_at INTEGER NOT NULL,
+    status     TEXT NOT NULL DEFAULT 'pending'
+  );
+
   CREATE INDEX IF NOT EXISTS idx_chat_temple ON chat_messages (temple_id, id DESC);
+  CREATE INDEX IF NOT EXISTS idx_report_status ON reports (status, id DESC);
   CREATE INDEX IF NOT EXISTS idx_violation_user ON chat_violations (user_id, id DESC);
   CREATE INDEX IF NOT EXISTS idx_reset_user ON reset_tokens (user_id);
 `);

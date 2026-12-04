@@ -3,7 +3,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import express from 'express';
 import db from './db.js';
-import { setupSocket, templeCounts, WORLD, setPlayerMerit } from './sockets.js';
+import { setupSocket, templeCounts, WORLD, setPlayerMerit, setPlayerBlock } from './sockets.js';
 import { sendResetEmail, mailEnabled } from './mailer.js';
 import { createLimiter } from './ratelimit.js';
 import {
@@ -74,6 +74,7 @@ function auth(req, res, next) {
 const loginLimiter = createLimiter({ windowMs: 10 * 60_000, max: 15 });
 const registerLimiter = createLimiter({ windowMs: 60 * 60_000, max: 12 });
 const forgotLimiter = createLimiter({ windowMs: 15 * 60_000, max: 6 });
+const reportLimiter = createLimiter({ windowMs: 10 * 60_000, max: 10 });
 
 /* ------------------------------ auth ------------------------------- */
 
@@ -103,6 +104,108 @@ app.get('/api/leaderboard', (req, res) => {
   }
 
   res.json({ ok: true, top, me });
+});
+
+/* --------------------- kiểm duyệt cộng đồng ---------------------- */
+
+app.get('/api/mod/blocks', auth, (req, res) => {
+  const rows = db
+    .prepare(
+      `SELECT u.username FROM user_blocks b JOIN users u ON u.id = b.blocked_id
+        WHERE b.user_id = ? ORDER BY u.username`,
+    )
+    .all(req.user.id);
+  res.json({ ok: true, blocks: rows.map((r) => r.username) });
+});
+
+app.post('/api/mod/block', auth, (req, res) => {
+  const username = String(req.body?.username || '').trim();
+  const target = db.prepare('SELECT id, username FROM users WHERE username = ?').get(username);
+  if (!target) return fail(res, 404, 'Không tìm thấy người dùng.');
+  if (target.id === req.user.id) return fail(res, 400, 'Không thể tự chặn mình.');
+  db.prepare(
+    'INSERT OR IGNORE INTO user_blocks (user_id, blocked_id, created_at) VALUES (?, ?, ?)',
+  ).run(req.user.id, target.id, Date.now());
+  setPlayerBlock(req.user.id, target.username, true);
+  res.json({ ok: true, username: target.username });
+});
+
+app.post('/api/mod/unblock', auth, (req, res) => {
+  const username = String(req.body?.username || '').trim();
+  const target = db.prepare('SELECT id, username FROM users WHERE username = ?').get(username);
+  if (!target) return fail(res, 404, 'Không tìm thấy người dùng.');
+  db.prepare('DELETE FROM user_blocks WHERE user_id = ? AND blocked_id = ?').run(
+    req.user.id,
+    target.id,
+  );
+  setPlayerBlock(req.user.id, target.username, false);
+  res.json({ ok: true, username: target.username });
+});
+
+app.post('/api/mod/report', reportLimiter, auth, (req, res) => {
+  const reasons = new Set(['profanity', 'harassment', 'spam', 'illegal', 'other']);
+  const reason = String(req.body?.reason || '');
+  if (!reasons.has(reason)) return fail(res, 400, 'Lý do báo cáo không hợp lệ.');
+
+  const messageId = Number(req.body?.messageId) || null;
+  let targetId = null;
+
+  if (messageId) {
+    const msg = db.prepare('SELECT user_id FROM chat_messages WHERE id = ?').get(messageId);
+    if (msg) targetId = msg.user_id;
+  }
+  if (!targetId && req.body?.username) {
+    const u = db.prepare('SELECT id FROM users WHERE username = ?').get(String(req.body.username));
+    if (u) targetId = u.id;
+  }
+  if (!targetId) return fail(res, 404, 'Không xác định được nội dung cần báo cáo.');
+
+  db.prepare(
+    `INSERT INTO reports (reporter_id, target_id, message_id, reason, note, created_at, status)
+     VALUES (?, ?, ?, ?, ?, ?, 'open')`,
+  ).run(
+    req.user.id,
+    targetId,
+    messageId,
+    reason,
+    String(req.body?.note || '').slice(0, 500),
+    Date.now(),
+  );
+
+  res.json({ ok: true });
+});
+
+/* --------------------- xoá tài khoản ---------------------------- */
+
+const deletionLimiter = createLimiter({ windowMs: 60 * 60_000, max: 5 });
+
+app.post('/api/account/delete-request', deletionLimiter, (req, res) => {
+  const header = req.get('authorization') || '';
+  const token = header.startsWith('Bearer ') ? header.slice(7) : '';
+  const payload = token ? verifyToken(token) : null;
+  const me = payload ? db.prepare('SELECT id, username FROM users WHERE id = ?').get(payload.uid) : null;
+
+  const identifier = String(req.body?.identifier || me?.username || '').trim();
+  if (!identifier) return fail(res, 400, 'Vui lòng nhập username hoặc email.');
+
+  const user = db
+    .prepare('SELECT id FROM users WHERE username = ? OR email = ?')
+    .get(identifier, identifier);
+
+  db.prepare(
+    `INSERT INTO deletion_requests (user_id, identifier, reason, created_at, status)
+     VALUES (?, ?, ?, ?, 'pending')`,
+  ).run(
+    user?.id || null,
+    identifier.slice(0, 200),
+    String(req.body?.reason || '').slice(0, 500),
+    Date.now(),
+  );
+
+  res.json({
+    ok: true,
+    message: 'Đã ghi nhận yêu cầu xoá tài khoản. Chúng tôi sẽ xử lý trong tối đa 30 ngày.',
+  });
 });
 
 app.post('/api/auth/register', registerLimiter, (req, res) => {

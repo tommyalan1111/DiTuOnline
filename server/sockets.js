@@ -191,6 +191,14 @@ export function setupSocket(httpServer, { logger = console } = {}) {
           rot: spawn.rot,
           action: null,
           merit: user.merit || 0,
+          blocked: new Set(
+            db
+              .prepare(
+                'SELECT u.username FROM user_blocks b JOIN users u ON u.id = b.blocked_id WHERE b.user_id = ?',
+              )
+              .all(user.id)
+              .map((r) => r.username),
+          ),
         };
 
         players.set(socket.id, player);
@@ -214,7 +222,7 @@ export function setupSocket(httpServer, { logger = console } = {}) {
           temple: { id: temple.id, name: temple.name, theme: temple.theme },
           self: publicPlayer(player),
           players: others,
-          messages: recentMessages(templeId),
+          messages: recentMessages(templeId).filter((m) => !player.blocked.has(m.username)),
           capacity: TEMPLE_CAPACITY,
           count: room.size,
           serverTime: Date.now(),
@@ -351,7 +359,11 @@ export function setupSocket(httpServer, { logger = console } = {}) {
         text,
         ts: now,
       };
-      io.to(roomOf(player.templeId)).emit('chat:message', message);
+      const room = byTemple.get(player.templeId);
+      for (const [sid, p] of room) {
+        if (p.blocked?.has(player.username)) continue;
+        io.to(sid).emit('chat:message', message);
+      }
       ack({ ok: true, id: message.id });
     });
 
@@ -379,4 +391,15 @@ export function setPlayerMerit(userId, merit) {
   if (!player) return;
   player.merit = merit;
   ioRef?.to(socketId).emit('merit', { merit });
+}
+
+
+/** Cập nhật danh sách chặn của phiên đang online (gọi từ API). */
+export function setPlayerBlock(userId, username, blocked) {
+  const socketId = byUser.get(userId);
+  if (!socketId) return;
+  const player = players.get(socketId);
+  if (!player) return;
+  if (blocked) player.blocked.add(username);
+  else player.blocked.delete(username);
 }

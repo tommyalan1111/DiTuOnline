@@ -213,6 +213,10 @@ và liên kết cũng được in trong log máy chủ.
 | POST | `/api/auth/register` | Đăng ký |
 | POST | `/api/auth/login` | Đăng nhập (email hoặc tên) |
 | GET | `/api/auth/me` | Thông tin tài khoản |
+| POST | `/api/account/delete-request` | Gửi yêu cầu xoá tài khoản |
+| POST | `/api/mod/report` | Báo cáo tin nhắn/người dùng |
+| POST | `/api/mod/block` | Chặn người dùng |
+| GET | `/api/mod/blocks` | Danh sách đã chặn |
 | POST | `/api/merit/minigame` | Thưởng công đức mini game (cap 40/ngày) |
 | POST | `/api/auth/gender` | Lưu giới tính (`male`/`female`) |
 | POST | `/api/auth/forgot` | Gửi liên kết đặt lại mật khẩu |
