@@ -8,7 +8,8 @@ import { openTemples, closeTemples } from './ui/temples.js';
 import { Game } from './game/game.js';
 import { toast } from './ui/toast.js';
 import { openModal, confirmDialog } from './ui/modal.js';
-import { $, show } from './ui/dom.js';
+import { $, $$, show } from './ui/dom.js';
+import { initTheme, toggleTheme } from './ui/theme.js';
 import { IS_NATIVE, SHOW_SERVER_EDITOR, serverLabel, setServerUrl, SERVER_URL } from './config.js';
 import { initAds, syncAdBanner } from './ads.js';
 
@@ -132,6 +133,11 @@ async function logout() {
 /* ------------------------------------------------------------------ */
 
 async function boot() {
+  initTheme();
+  for (const btn of $$('.theme-toggle')) {
+    btn.addEventListener('click', () => toggleTheme());
+  }
+
   initAuth({ onAuthenticated: afterAuth });
   initAds();
 

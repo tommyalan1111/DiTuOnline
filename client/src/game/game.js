@@ -866,6 +866,16 @@ export class Game {
       body.appendChild(row);
     }
 
+    const removeAccount = document.createElement('button');
+    removeAccount.type = 'button';
+    removeAccount.className = 'btn delete-account-btn';
+    removeAccount.textContent = 'Xoá tài khoản';
+    removeAccount.addEventListener('click', () => {
+      modal.close();
+      this.requestAccountDeletion();
+    });
+    body.appendChild(removeAccount);
+
     const modal = openModal({
       title: 'Tĩnh tâm',
       body,

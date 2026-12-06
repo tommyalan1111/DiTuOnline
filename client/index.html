@@ -10,6 +10,12 @@
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <link rel="apple-touch-icon" href="/icon.svg" />
     <link rel="manifest" href="/manifest.webmanifest" />
+    <script>
+      try {
+        document.documentElement.dataset.theme =
+          localStorage.getItem('ditu.theme') === 'dark' ? 'dark' : 'light';
+      } catch (e) {}
+    </script>
   </head>
   <body>
     <div id="app">
@@ -223,6 +229,10 @@
                 </span>
               </div>
               <div class="temples-top-actions">
+                <button type="button" class="icon-btn theme-toggle" id="btn-theme-temples" title="Giao diện sáng/tối" aria-label="Đổi giao diện sáng/tối">
+                  <svg class="theme-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5Z"/></svg>
+                  <svg class="theme-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="12" cy="12" r="4.2"/><path d="M12 3v2.2M12 18.8V21M3 12h2.2M18.8 12H21M5.6 5.6l1.6 1.6M16.8 16.8l1.6 1.6M18.4 5.6l-1.6 1.6M7.2 16.8l-1.6 1.6"/></svg>
+                </button>
                 <button type="button" class="icon-btn" id="btn-temples-logout" title="Đăng xuất" aria-label="Đăng xuất">
                   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M15 4h3.2A1.8 1.8 0 0 1 20 5.8v12.4a1.8 1.8 0 0 1-1.8 1.8H15"/><path d="M10 8l-4 4 4 4M6 12h9"/></svg>
                 </button>
@@ -274,6 +284,10 @@
                 <div class="hud-pill stat-pill" title="Số người trong chùa">
                   <i class="dot"></i><b id="hud-online">1</b><span>/50</span>
                 </div>
+                <button type="button" class="hud-btn theme-toggle" id="btn-theme" aria-label="Đổi giao diện sáng/tối" title="Giao diện sáng/tối">
+                  <svg class="theme-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5Z"/></svg>
+                  <svg class="theme-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="12" cy="12" r="4.2"/><path d="M12 3v2.2M12 18.8V21M3 12h2.2M18.8 12H21M5.6 5.6l1.6 1.6M16.8 16.8l1.6 1.6M18.4 5.6l-1.6 1.6M7.2 16.8l-1.6 1.6"/></svg>
+                </button>
                 <button type="button" class="hud-btn" id="btn-sound" aria-label="Bật/tắt âm thanh" title="Âm thanh">
                   <svg class="i-on" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M4 9.5h3.2L12 5.5v13l-4.8-4H4z"/><path d="M15.5 9a4.2 4.2 0 0 1 0 6M18 6.6a7.7 7.7 0 0 1 0 10.8"/></svg>
                   <svg class="i-off" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M4 9.5h3.2L12 5.5v13l-4.8-4H4z"/><path d="m16 9.5 5 5M21 9.5l-5 5"/></svg>
