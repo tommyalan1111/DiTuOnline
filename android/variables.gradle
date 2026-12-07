@@ -1,5 +1,5 @@
 ext {
-    minSdkVersion = 23
+    minSdkVersion = 24
     compileSdkVersion = 36
     buildToolsVersion = '35.0.0'
     targetSdkVersion = 36

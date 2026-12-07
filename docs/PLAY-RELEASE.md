@@ -73,6 +73,11 @@ cd android
 4. Bật **Play App Signing** (Google giữ khoá ký app; bạn giữ upload key).
 5. Tăng `versionCode` trong `android/app/build.gradle` mỗi lần upload.
 
+## Ghi chú kỹ thuật
+
+- **minSdkVersion = 24** (Android 7.0+) — Play Automatic Protection yêu cầu tối thiểu 24.
+- **versionCode** phải tăng mỗi lần upload; hiện `2`, versionName `1.0.1`.
+
 ## 6. Kiểm tra trước khi nộp
 
 - [ ] Đã thay ID AdMob thật (không dùng ID test)
