@@ -5,6 +5,11 @@ server/public/
 android/.gradle/
 android/app/build/
 android/local.properties
+android/keystore.properties
+android/.idea/
+*.iml
+*.jks
+*.keystore
 android/app/src/main/assets/public/
 .DS_Store
 *.log
